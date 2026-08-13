@@ -1,3 +1,5 @@
-import AuthForm from './AuthForm';
-export default function Login(props) { return <AuthForm {...props} />; }
+import AuthForm from "./AuthForm";
 
+export default function Login(props) {
+  return <AuthForm {...props} />;
+}
