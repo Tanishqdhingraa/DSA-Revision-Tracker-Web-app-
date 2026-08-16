@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
+import { sendLoginEmail, sendWelcomeEmail } from "../config/email.js";
 
 const createToken = (id) =>
   jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: "7d" });
@@ -23,6 +24,8 @@ export const register = async (req, res) => {
 
     const hashedPassword = await bcrypt.hash(password, 10);
     const user = await User.create({ name, email, password: hashedPassword });
+    // Do not await: a mail-provider problem must not block account creation.
+    void sendWelcomeEmail(user);
     res
       .status(201)
       .json({
@@ -40,6 +43,8 @@ export const login = async (req, res) => {
     const user = await User.findOne({ email: email?.toLowerCase() });
     if (!user || !(await bcrypt.compare(password || "", user.password)))
       return res.status(401).json({ message: "Invalid email or password." });
+    // This also works as a simple login notification for the account owner.
+    void sendLoginEmail(user);
     res.json({
       token: createToken(user._id),
       user: { id: user._id, name: user.name, email: user.email },
